@@ -1,0 +1,80 @@
+// What the stdlib redis (data.redis) took from the runtime (std_infra.c,
+// ABI.md 24), as package code: the sentinel errors and the byte helpers.
+namespace redis
+
+// The reply was nil (a missing key).
+var Nil = error("redis: nil")
+
+// The client was closed.
+var ErrClosed = error("redis: client is closed")
+
+// A transaction was aborted: a watched key changed.
+var ErrTxFailed = error("redis: transaction failed (a watched key changed)")
+
+// No pooled connection became free in time.
+var ErrPoolTimeout = error("redis: connection pool timeout")
+
+// The keys of one command map to different cluster slots.
+var ErrCrossSlot = error("redis: keys of the command map to different cluster slots")
+
+// append(a, b...).
+func appendBytes(a []byte, b []byte) []byte {
+    return append(a, b...)
+}
+
+// append(a, bytes of s...).
+func appendStr(a []byte, s string) []byte {
+    return append(a, strings.Bytes(s)...)
+}
+
+// The index of byte c in b at or after from, -1 if none.
+func indexByteFrom(b []byte, from int, c int) int {
+    if from < 0 {
+        from = 0
+    }
+    if from >= len(b) {
+        return -1
+    }
+    var i = bytes.IndexByte(b[from..], byte(c))
+    if i < 0 {
+        return -1
+    }
+    return from + i
+}
+
+// a ++ b[..n] as a new slice.
+func joinBytes(a []byte, b []byte, n int) []byte {
+    if n > len(b) {
+        n = len(b)
+    }
+    if n < 0 {
+        n = 0
+    }
+    var out []byte = []
+    out = append(out, a...)
+    return append(out, b[..n]...)
+}
+
+// CRC16/XMODEM (polynomial 0x1021, init 0) of s: Redis Cluster's
+// HASH_SLOT = crc16(key) mod 16384.
+func crc16(s string) int {
+    var crc = 0
+    for i in 0..len(s) {
+        crc = crc ^ (int(s[i]) << 8)
+        for _ in 0..8 {
+            if crc & 0x8000 != 0 {
+                crc = ((crc << 1) ^ 0x1021) & 0xffff
+            } else {
+                crc = (crc << 1) & 0xffff
+            }
+        }
+    }
+    return crc
+}
+
+var monoBase = time.NowInstant()
+
+// Nanoseconds on a monotonic clock.
+func monoNanos() int {
+    return time.NowInstant().Sub(monoBase).Nanoseconds()
+}
