@@ -1,6 +1,6 @@
 [package]
 name = "redis"
-version = "0.0.1"
+version = "1.0.0"
 namespace = "redis"
 
 license = "MIT"
